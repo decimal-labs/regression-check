@@ -71,11 +71,12 @@ function shouldFail(
 ): boolean {
   const rank =
     verdict === 'unverified'
-      ? structuralSeverity
-        ? SEVERITY_RANK[structuralSeverity]
+      ? structuralSeverity != null
+        ? (SEVERITY_RANK[structuralSeverity] ?? SEVERITY_RANK.high)
         : SEVERITY_RANK.low
-      : VERDICT_RANK[verdict];
-  return rank >= FAIL_ON_RANK[failOn];
+      : (VERDICT_RANK[verdict] ?? VERDICT_RANK.high_risk);
+  const threshold = FAIL_ON_RANK[failOn] ?? FAIL_ON_RANK.high;
+  return rank >= threshold;
 }
 
 function buildPrContext(): PrContext {

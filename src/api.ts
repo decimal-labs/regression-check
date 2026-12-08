@@ -265,13 +265,17 @@ export async function runRegressionCheck(
   );
 
   if (!res.ok) {
-    let detail = '';
+    const raw = await res.text();
+    let detail = raw;
     let parsed: Record<string, unknown> | null = null;
     try {
-      parsed = (await res.json()) as Record<string, unknown>;
-      detail = JSON.stringify(parsed);
+      const candidate = JSON.parse(raw);
+      if (candidate && typeof candidate === 'object') {
+        parsed = candidate as Record<string, unknown>;
+      }
+      detail = JSON.stringify(candidate);
     } catch {
-      detail = await res.text();
+      detail = raw;
     }
     // Make a quota 429 self-explaining instead of dumping raw JSON into
     // the job log. The server's quota response already carries
@@ -365,11 +369,12 @@ export async function runCallReplay(args: RunCallReplayArgs): Promise<CallReplay
     CALL_REPLAY_TIMEOUT_MS,
   );
   if (!res.ok) {
-    let detail = '';
+    const raw = await res.text();
+    let detail = raw;
     try {
-      detail = JSON.stringify(await res.json());
+      detail = JSON.stringify(JSON.parse(raw));
     } catch {
-      detail = await res.text();
+      detail = raw;
     }
     throw new Error(`Call-replay API error ${res.status}: ${detail}`);
   }

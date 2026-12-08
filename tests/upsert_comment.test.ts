@@ -27,7 +27,13 @@ vi.mock('@actions/github', () => {
 
 import { upsertPrComment } from '../src/comment';
 
-function makeOctokit(comments: Array<{ id: number; body: string }>) {
+function makeOctokit(
+  comments: Array<{ id: number; body: string; user?: { type?: string; login?: string } | null }>,
+) {
+  const withDefaultBot = comments.map((c) => ({
+    ...c,
+    user: c.user === undefined ? { type: 'Bot', login: 'github-actions[bot]' } : c.user,
+  }));
   const calls = {
     created: [] as any[],
     updated: [] as any[],
@@ -46,7 +52,7 @@ function makeOctokit(comments: Array<{ id: number; body: string }>) {
       // Async iterator that yields a single page of all comments.
       iterator: () => ({
         async *[Symbol.asyncIterator]() {
-          yield { data: comments };
+          yield { data: withDefaultBot };
         },
       }),
     },
@@ -128,5 +134,23 @@ describe('upsertPrComment (update mode dedupe)', () => {
     expect(calls.updated[0].comment_id).toBe(300);
     expect(calls.deleted).toHaveLength(0);
     expect(calls.created).toHaveLength(0);
+  });
+
+  it('ignores marker-prefixed comments authored by human Users (prevents hijacking)', async () => {
+    const { octokit, calls } = makeOctokit([
+      { id: 401, body: `${MARKER}\nforged green`, user: { type: 'User', login: 'pr-author' } },
+      { id: 402, body: `${MARKER}\nghost`, user: null },
+    ]);
+    mockState.octokit = octokit;
+
+    await upsertPrComment({
+      githubToken: 't',
+      body: `${MARKER}\nreal verdict`,
+      mode: 'update',
+    });
+
+    expect(calls.created).toHaveLength(1);
+    expect(calls.updated).toHaveLength(0);
+    expect(calls.deleted).toHaveLength(0);
   });
 });

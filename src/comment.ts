@@ -226,7 +226,7 @@ function formatBehavioral(cr: CallReplayResult): string[] {
   if (cr.status === 'no_model_change') return out;
 
   if (cr.status !== 'ok' || !cr.summary) {
-    out.push(`**Behavioral verification** — ${cr.message || 'not run'}`);
+    out.push(`**Behavioral verification** — ${cr.message ? mdText(cr.message, MAX_PROSE) : 'not run'}`);
     out.push('');
     return out;
   }
@@ -234,7 +234,7 @@ function formatBehavioral(cr: CallReplayResult): string[] {
   const s = cr.summary;
   const swap =
     cr.baseline_model && cr.target_model
-      ? `\`${cr.baseline_model} → ${cr.target_model}\` `
+      ? `\`${mdCode(cr.baseline_model)} → ${mdCode(cr.target_model)}\` `
       : '';
   if (cr.mode !== 'real') {
     // Mock re-issues calls against a model-independent stub, so the
@@ -704,6 +704,11 @@ async function findExistingComments(
       //     gate to discuss it should not have their comment eaten.
       //   - A surface name in the PR can carry the marker text, which then
       //     appears inside our own rendered body. Inert once anchored.
+      // Only own bot-authored comments so a PR author or reviewer cannot post a
+      // marker-prefixed comment to hijack update/delete targets.
+      if (c.user?.type !== 'Bot') {
+        continue;
+      }
       if (c.body && c.body.trimStart().startsWith(MARKER)) {
         marked.push(c.id);
       }
