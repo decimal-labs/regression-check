@@ -74,6 +74,8 @@ on: [pull_request]
 
 jobs:
   check:
+    # GitHub gives pull requests from forks and Dependabot no secrets, so the check can't run there.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     permissions:
       contents: read
