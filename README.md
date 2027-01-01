@@ -17,10 +17,12 @@ When you open a PR with an agent change (renamed tool, rewritten prompt, swapped
 
 DecimalAI uses your **production traffic as the implicit test set**. You don't need to write or maintain eval cases for the Action to catch regressions.
 
-Want to see a report before wiring up CI? The demo runs the same check against a **seeded reference agent** — its numbers are illustrative, run it yourself:
+Want to see a report before wiring up CI? The demo runs the same check against a **seeded reference agent** — its numbers are illustrative, run it yourself. It takes about two minutes and needs a free API key from [app.decimal.ai/settings](https://app.decimal.ai/settings):
 
 ```bash
-pip install decimalai && decimalai demo regression   # ~2 min; needs a free API key (app.decimal.ai/settings)
+pip install decimalai
+export DECIMAL_API_KEY="dai_sk_..."
+decimalai demo regression
 ```
 
 ---
@@ -29,8 +31,10 @@ pip install decimalai && decimalai demo regression   # ~2 min; needs a free API 
 
 ### 1. Connect your agent with the SDK
 
+Use your framework's extra in place of `langchain`:
+
 ```bash
-pip install "decimalai[langchain]"   # or your framework's extra
+pip install "decimalai[langchain]"
 ```
 
 ```python
@@ -242,12 +246,12 @@ The baseline isn't being persisted. Make sure your production deployment is also
 
 ```bash
 npm install
-npm run lint       # tsc --noEmit
+npm run lint
 npm test
-npm run build      # generates dist/index.js (committed for Marketplace)
+npm run build
 ```
 
-Run these yourself before opening a PR. CI runs the same four, and additionally fails if `dist/` is stale — so commit the rebuild along with your source change.
+`lint` is the type check (`tsc --noEmit`), and `build` generates `dist/index.js`, which is committed for the Marketplace. Run these yourself before opening a PR. CI runs the same four, and additionally fails if `dist/` is stale — so commit the rebuild along with your source change.
 
 ## License
 
